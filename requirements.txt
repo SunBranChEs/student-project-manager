@@ -1,0 +1,2 @@
+# 运行系统只使用 Python 3.10+ 标准库，无第三方依赖。
+# 使用的标准库包括：tkinter、sqlite3、pathlib、datetime、unittest 等。

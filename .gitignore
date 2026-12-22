@@ -1,0 +1,61 @@
+# Python 解释器缓存与编译文件
+__pycache__/
+*.py[cod]
+*$py.class
+
+# 虚拟环境
+.venv/
+venv/
+env/
+ENV/
+
+# 测试、覆盖率和静态检查缓存
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# 编辑器和操作系统临时文件
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 日志、备份和临时文件
+*.log
+*.tmp
+*.temp
+*.bak
+*.old
+~$*.docx
+.tmp*/
+tmp/
+temp/
+
+# SQLite 运行时附属文件和临时备份
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+data/backups/
+
+# 本地环境变量、凭据和密钥
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# 构建和打包产物
+build/
+dist/
+*.egg-info/
