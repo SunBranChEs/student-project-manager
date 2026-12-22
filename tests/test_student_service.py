@@ -87,7 +87,7 @@ class StudentServiceTests(unittest.TestCase):
             delete_student(self.connection, "not-found")
 
     def test_delete_with_association_is_blocked(self) -> None:
-        """关联删除规则未确认时，已有选题的学生不能被误删。"""
+        """已有选题关联的学生不能被直接误删。"""
         add_student(self.connection, {"student_id": "004", "name": "关联学生"})
         cursor = self.connection.execute(
             "INSERT INTO projects (title, capacity) VALUES (?, ?)",
@@ -100,7 +100,7 @@ class StudentServiceTests(unittest.TestCase):
         )
         self.connection.commit()
 
-        with self.assertRaisesRegex(ValueError, "关联删除规则尚未确认"):
+        with self.assertRaisesRegex(ValueError, "不能直接删除"):
             delete_student(self.connection, "004")
         self.assertIsNotNone(get_student(self.connection, "004"))
 

@@ -107,7 +107,7 @@ def delete_student(connection: sqlite3.Connection, student_id: str) -> bool:
             details.append(f"成绩 {association_counts['grades']} 条")
         raise ValueError(
             "该学生存在关联数据（" + "、".join(details) + "），"
-            "关联删除规则尚未确认，暂时不能删除。"
+            "为保护关联数据，不能直接删除。请先处理相关选题、任务或成绩记录。"
         )
 
     try:

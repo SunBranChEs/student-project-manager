@@ -9,7 +9,7 @@ from ui.components import create_table, load_project_options, parse_leading_inte
 
 
 def create_task_page(parent: tk.Misc, connection: sqlite3.Connection) -> ttk.Frame:
-    """创建任务筛选与只读列表页面，不提供未审核的 CRUD。"""
+    """创建任务筛选与只读列表页面；基础版不提供任务增删改。"""
     page = ttk.Frame(parent, padding=(28, 22))
     page.columnconfigure(0, weight=1)
     page.rowconfigure(1, weight=1)
@@ -25,7 +25,7 @@ def create_task_page(parent: tk.Misc, connection: sqlite3.Connection) -> ttk.Fra
     status_box.pack(side="left", padx=(8, 16))
     ttk.Button(filter_bar, text="查询", command=lambda: refresh_page()).pack(side="left")
     ttk.Button(filter_bar, text="重置", command=lambda: reset_filter()).pack(side="left", padx=(8, 0))
-    ttk.Label(filter_bar, text="基础版只读展示", style="Muted.TLabel").pack(side="right")
+    ttk.Label(filter_bar, text="基础版只读展示", style="Muted.TLabel").pack(side="right", padx=(0, 16))
     ttk.Button(filter_bar, text="刷新", command=lambda: refresh_page()).pack(side="right", padx=(0, 12))
 
     table_frame, tree = create_table(

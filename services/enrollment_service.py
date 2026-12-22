@@ -13,7 +13,11 @@ def enroll_student(
     role: str = "member",
     source: str = "student",
 ) -> bool:
-    """检查存在性、防重和名额后建立一条选题关系。"""
+    """检查存在性、同项目防重和名额后建立一条选题关系。
+
+    选题关系是多对多关系：同一名学生可以参加多个不同项目，但在同一个
+    项目中只能有一条记录。名额检查与写入放在同一个写事务中。
+    """
     normalized_student_id = student_id.strip()
     normalized_role = role.strip() or "member"
     if not normalized_student_id:
@@ -46,22 +50,6 @@ def enroll_student(
         ).fetchone()
         if duplicate is not None:
             raise ValueError("该学生已经参加此项目，不能重复选题。")
-
-        other_project = connection.execute(
-            """
-            SELECT p.title
-            FROM enrollments AS e
-            JOIN projects AS p ON p.project_id = e.project_id
-            WHERE e.student_id = ? AND e.project_id <> ?
-            LIMIT 1
-            """,
-            (normalized_student_id, project_id),
-        ).fetchone()
-        if other_project is not None:
-            raise ValueError(
-                f"该学生已经参加项目“{other_project['title']}”。"
-                "一名学生能否参加多个不同项目尚未确认，暂时不能继续添加。"
-            )
 
         current_count = connection.execute(
             "SELECT COUNT(*) FROM enrollments WHERE project_id = ?",

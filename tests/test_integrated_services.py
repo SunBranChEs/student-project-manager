@@ -74,15 +74,28 @@ class IntegratedServiceTests(unittest.TestCase):
             enroll_student(self.connection, "S001", project_id, "成员", "teacher")
         with self.assertRaisesRegex(ValueError, "名额已满"):
             enroll_student(self.connection, "S002", project_id, "成员", "teacher")
-        with self.assertRaisesRegex(ValueError, "关联删除规则尚未确认"):
+        with self.assertRaisesRegex(ValueError, "不能直接删除"):
             delete_project(self.connection, project_id)
-        with self.assertRaisesRegex(ValueError, "名额修改规则尚未确认"):
-            update_project(self.connection, project_id, {"title": "容量项目", "capacity": "2"})
+        self.assertTrue(
+            update_project(self.connection, project_id, {"capacity": "2"})
+        )
+        self.assertEqual(get_project(self.connection, project_id)["capacity"], 2)
+        self.assertTrue(enroll_student(self.connection, "S002", project_id, "成员", "teacher"))
+        with self.assertRaisesRegex(ValueError, "新名额不能小于当前已选人数 2"):
+            update_project(self.connection, project_id, {"capacity": "1"})
+        self.assertEqual(get_project(self.connection, project_id)["capacity"], 2)
         stats = project_member_counts(self.connection)
-        self.assertEqual(stats[0]["member_count"], 1)
+        self.assertEqual(stats[0]["member_count"], 2)
 
+    def test_student_can_join_multiple_projects_but_not_same_twice(self) -> None:
+        """多对多选题允许参加不同项目，同一项目仍不可重复。"""
+        first_project_id = add_project(self.connection, {"title": "第一项目", "capacity": "2"})
         second_project_id = add_project(self.connection, {"title": "第二项目", "capacity": "2"})
-        with self.assertRaisesRegex(ValueError, "能否参加多个不同项目尚未确认"):
+        self.assertTrue(enroll_student(self.connection, "S001", first_project_id))
+        self.assertTrue(enroll_student(self.connection, "S001", second_project_id, "成员", "teacher"))
+        enrolled_projects = {row["project_id"] for row in list_enrollments(self.connection) if row["student_id"] == "S001"}
+        self.assertEqual(enrolled_projects, {first_project_id, second_project_id})
+        with self.assertRaisesRegex(ValueError, "不能重复选题"):
             enroll_student(self.connection, "S001", second_project_id)
 
     def test_remove_enrollment_frees_capacity_and_preserves_other_records(self) -> None:

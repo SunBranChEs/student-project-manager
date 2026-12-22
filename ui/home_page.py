@@ -67,7 +67,7 @@ def create_home_page(
     ttk.Label(guide, text="基础版使用提示", font=(FONT_FAMILY, 13, "bold"), style="Surface.TLabel").pack(anchor="w")
     ttk.Label(
         guide,
-        text="先维护学生和项目，再进入选题管理建立关系；任务与成绩页面按照审核方案保持只读展示。",
+        text="先维护学生和项目，再进入选题管理建立关系；任务与成绩页面在基础版中提供筛选与只读展示。",
         style="Surface.TLabel",
     ).pack(anchor="w", pady=(10, 0))
 

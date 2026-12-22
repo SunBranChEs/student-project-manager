@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     FOREIGN KEY (owner_id) REFERENCES students(student_id)
 );
 
--- 分数区间、是否允许空分等待用户确认；复合主键保证每人每项目一条。
+-- 复合主键保证每名学生在同一项目至多一条成绩；基础版不提供成绩录入界面。
 CREATE TABLE IF NOT EXISTS grades (
     project_id INTEGER NOT NULL,
     student_id TEXT NOT NULL,

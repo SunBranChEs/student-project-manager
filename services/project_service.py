@@ -42,7 +42,7 @@ def update_project(
     project_id: int,
     changes: Mapping[str, object],
 ) -> bool:
-    """更新指定项目，并阻止名额小于当前已选人数。"""
+    """更新指定项目，新名额不得小于当前已选人数。"""
     current = get_project(connection, project_id)
     if current is None:
         raise ValueError("没有找到要修改的项目。")
@@ -55,12 +55,11 @@ def update_project(
     cleaned = validate_project(merged)
 
     selected_count = count_project_members(connection, project_id)
-    old_capacity = int(current["capacity"])
     new_capacity = int(cleaned["capacity"])
-    if selected_count > 0 and new_capacity != old_capacity:
+    if new_capacity < selected_count:
         raise ValueError(
-            f"该项目已有 {selected_count} 名学生，名额修改规则尚未确认。"
-            "请保持原名额，或先与用户确认处理规则。"
+            f"新名额不能小于当前已选人数 {selected_count}。"
+            "如需缩减名额，请先移除部分选题关系。"
         )
 
     try:
@@ -109,7 +108,7 @@ def delete_project(connection: sqlite3.Connection, project_id: int) -> bool:
             details.append(f"成绩 {counts['grades']} 条")
         message = (
             "该项目存在关联数据（" + "、".join(details) + "），"
-            "关联删除规则尚未确认，暂时不能删除。"
+            "为保护关联数据，不能直接删除。请先处理相关选题、任务或成绩记录。"
         )
         if counts["enrollments"]:
             message += "如需移除学生，请到选题管理选中对应记录，点击“移除选题”。"
