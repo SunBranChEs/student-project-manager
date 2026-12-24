@@ -6,9 +6,11 @@ from tkinter import messagebox, ttk
 
 from services.catalog_service import list_tasks
 from ui.components import create_table, load_project_options, parse_leading_integer, project_display, replace_table_rows
+# from 模块 import 名字（或函数）只导入列出的名字，多个名字可以写在一行用逗号隔开。
 
 
 def create_task_page(parent: tk.Misc, connection: sqlite3.Connection) -> ttk.Frame:
+    # 定义任务页面的创建函数：传入父容器和数据库连接，返回值是一个 ttk.Frame 页面。
     """创建任务筛选与只读列表页面；基础版不提供任务增删改。"""
     page = ttk.Frame(parent, padding=(28, 22))
     page.columnconfigure(0, weight=1)
@@ -52,17 +54,21 @@ def create_task_page(parent: tk.Misc, connection: sqlite3.Connection) -> ttk.Fra
             projects = load_project_options(connection)
             rows = list_tasks(connection, current_id, status_map.get(status_box.get()))
         except (sqlite3.Error, ValueError) as error:
+            # except (sqlite3.Error, ValueError) as error：这两种异常出现任意一种都会走到这里，并命名成 error；下面根据类型决定提示文字。
             messagebox.showerror("查询失败", str(error) if isinstance(error, ValueError) else "暂时无法读取任务数据。", parent=page)
             return
         values = ["全部项目"] + [project_display(project) for project in projects]
+        # 列表推导式 + 拼接：先把每个项目转换成显示文字，放进列表，再和 ["全部项目"] 拼成一个更长的列表。
         project_box.configure(values=values)
         if current_id is None:
             project_box.current(0)
         else:
             target = next((i + 1 for i, project in enumerate(projects) if project["project_id"] == current_id), 0)
+            # next((生成器), 0) 找项目对应的下拉框位置；找不到就用默认值 0（全部项目）。
             project_box.current(target)
         prepared = []
         for row in rows:
+            # 逐条遍历查询结果；dict(row) 先复制成普通字典，再改它的显示字段，避免改动原始查询结果。
             item = dict(row)
             item["owner"] = f"{row['owner_id']} {row['owner_name'] or ''}".strip()
             item["status_text"] = display_status.get(str(row["status"]), row["status"])

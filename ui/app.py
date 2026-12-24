@@ -3,7 +3,9 @@
 import sqlite3
 import tkinter as tk
 from tkinter import ttk
+# import 模块名：导入整个模块；from tkinter import ttk 只导入需要的 ttk。后面的 from ... import ... 也是同一个用法。
 from typing import Callable
+# Callable[[str], None] 表示“接收一个字符串、没有返回值”的可调用对象（通常指函数）。
 
 from config import WINDOW_MIN_HEIGHT, WINDOW_MIN_WIDTH, WINDOW_SIZE, WINDOW_TITLE
 from ui.enrollment_page import create_enrollment_page
@@ -28,6 +30,7 @@ PAGE_DESCRIPTIONS = {
 
 
 def create_main_window(connection: sqlite3.Connection) -> tk.Tk:
+    # 定义主窗口工厂函数：传进来的 connection 是数据库连接，返回类型是 tk.Tk，也就是 Tk 主窗口对象。
     """创建并整合七个基础页面的中文桌面主窗口。"""
     window = tk.Tk()
     window.title(WINDOW_TITLE)
@@ -66,8 +69,10 @@ def create_main_window(connection: sqlite3.Connection) -> tk.Tk:
 
     pages: dict[str, ttk.Frame] = {}
     navigation_buttons: dict[str, tk.Button] = {}
+    # 冒号后的 dict[str, ttk.Frame] 等是变量类型提示；花括号 {} 表示新建空字典，用来按名字查页面或按钮。
 
     def show_page(page_name: str) -> None:
+        # 嵌套函数：写在 create_main_window 内部，可以直接使用外层的 pages、navigation_buttons 等变量。
         """抬升目标页面，刷新其真实数据，并同步导航高亮。"""
         page = pages[page_name]
         refresh_page = getattr(page, "refresh_page", None)
@@ -77,6 +82,7 @@ def create_main_window(connection: sqlite3.Connection) -> tk.Tk:
         title_label.configure(text=page_name)
         description_label.configure(text=PAGE_DESCRIPTIONS[page_name])
         for name, button in navigation_buttons.items():
+            # 字典.items() 每次给出一对“键, 值”；这里 name 是页面名，button 是对应按钮。
             button.configure(bg=COLORS["primary"] if name == page_name else COLORS["sidebar"], activebackground=COLORS["primary_dark"] if name == page_name else "#214C78")
 
     factories: tuple[tuple[str, Callable[[], ttk.Frame]], ...] = (
@@ -88,7 +94,9 @@ def create_main_window(connection: sqlite3.Connection) -> tk.Tk:
         ("成绩管理", lambda: create_grade_page(page_container, connection)),
         ("统计分析", lambda: create_stats_page(page_container, connection)),
     )
+    # 每一项是“页面名 + 工厂小函数（lambda）”；factory 后面加 () 才会真正调用并创建页面。
     for page_name, _factory in factories:
+        # for 逐个遍历 factories，两项分别赋给 page_name 和 _factory；下划线开头只是表示“这个变量这轮不用”。
         button = tk.Button(
             sidebar, text=page_name, command=lambda name=page_name: show_page(name),
             bg=COLORS["sidebar"], fg="#FFFFFF", activebackground="#214C78", activeforeground="#FFFFFF",
@@ -98,6 +106,7 @@ def create_main_window(connection: sqlite3.Connection) -> tk.Tk:
         navigation_buttons[page_name] = button
 
     for page_name, factory in factories:
+        # 再遍历一次工厂元组，这次调用 factory() 得到页面对象，再放进 pages 字典。
         page = factory()
         page.grid(row=0, column=0, sticky="nsew")
         pages[page_name] = page

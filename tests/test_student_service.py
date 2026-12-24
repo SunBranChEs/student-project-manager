@@ -13,18 +13,22 @@ from services.student_service import (
     get_student,
     update_student,
 )
+# from 模块 import (...) 可以分成多行导入多个函数名；这里把要测试的函数取出来直接用。
 
 
 class StudentServiceTests(unittest.TestCase):
+    # 定义测试类继承 unittest.TestCase；setUp、tearDown 这些固定名字的方法由 unittest 自动调用。
     """在临时数据库中测试学生管理，不污染正式数据。"""
 
     def setUp(self) -> None:
+        # setUp 在每个 test_ 测试开始前执行：创建临时目录、临时数据库和表，准备干净的数据环境。
         self.temp_directory = tempfile.TemporaryDirectory()
         self.db_path = Path(self.temp_directory.name) / "test_students.db"
         self.connection = get_connection(self.db_path)
         init_db(self.connection)
 
     def tearDown(self) -> None:
+        # tearDown 在每个测试结束后执行：关连接、删临时目录。
         self.connection.close()
         self.temp_directory.cleanup()
 
@@ -43,6 +47,7 @@ class StudentServiceTests(unittest.TestCase):
             )
         )
         self.assertEqual(find_students(self.connection, "student_id", "20260002")[0]["name"], "李华")
+        # 连续取值：find_students(...) 返回列表，[0] 取第一行字典，["name"] 再取姓名字段的值。
         self.assertEqual(len(find_students(self.connection, "name", "李华")), 1)
 
         self.assertTrue(
@@ -69,6 +74,7 @@ class StudentServiceTests(unittest.TestCase):
         data = {"student_id": "001", "name": "王同学", "email": "wang@example.com"}
         add_student(self.connection, data)
         with self.assertRaisesRegex(ValueError, "学号已经存在"):
+            # with self.assertRaisesRegex(异常类型, 匹配文字)：这段代码必须抛出指定类型的异常，而且提示信息要匹配给出的文字。
             add_student(self.connection, data)
         with self.assertRaisesRegex(ValueError, "姓名不能为空"):
             add_student(self.connection, {"student_id": "002", "name": "  "})

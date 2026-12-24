@@ -4,6 +4,7 @@ import sqlite3
 import tkinter as tk
 from tkinter import messagebox, ttk
 from typing import Any, Callable
+# 从 typing 取 Any、Callable：Any 表示任意类型，Callable[[str], None] 表示接收字符串、不返回值的函数。
 
 from services.project_service import (
     add_project,
@@ -16,12 +17,14 @@ from ui.components import create_table, replace_table_rows
 
 
 PageState = dict[str, Any]
+# 类型别名：以后写 PageState 就等于写 dict[str, Any]，表示“字符串键、任意类型的值”的字典。
 
 
 def create_project_page(
     parent: tk.Misc,
     connection: sqlite3.Connection,
 ) -> ttk.Frame:
+    # 定义项目页面：parent 是父容器，connection 是数据库连接；-> ttk.Frame 表示返回页面控件。
     """创建包含完整项目 CRUD 和精确筛选的页面。"""
     page = ttk.Frame(parent, padding=(28, 22))
     page.columnconfigure(0, weight=1)
@@ -91,6 +94,7 @@ def create_project_page(
     reset_button.configure(command=lambda: reset_search(state, connection))
     refresh_button.configure(command=lambda: refresh_projects(state, connection))
     search_value.bind("<Return>", lambda _event: search_projects(state, connection))
+    # lambda _event: ... 会生成一个匿名小函数作为回调；按下回车时 Tk 会调用它，_event 是事件对象，这里用不到。
     tree.bind("<<TreeviewSelect>>", lambda _event: update_action_buttons(state))
     tree.bind("<Double-1>", lambda _event: edit_selected_project(state, connection, on_saved))
 
@@ -127,6 +131,7 @@ def refresh_projects(
 def search_projects(state: PageState, connection: sqlite3.Connection) -> None:
     """按项目名称或指导教师精确查询。"""
     field = {"项目名称": "title", "指导教师": "teacher"}.get(state["search_type"].get())
+    # 字典字面量 + .get(...)：把下拉框显示的中文映射成数据库字段名，查不到就返回 None。
     refresh_projects(state, connection, field, state["search_value"].get())
 
 
@@ -140,6 +145,7 @@ def reset_search(state: PageState, connection: sqlite3.Connection) -> None:
 def update_action_buttons(state: PageState) -> None:
     """根据表格选择状态控制编辑和删除按钮。"""
     button_state = "normal" if state["tree"].selection() else "disabled"
+    # A if 条件 else B 是条件表达式：表格有选中项就给 "normal"，否则给 "disabled"。
     state["edit_button"].configure(state=button_state)
     state["delete_button"].configure(state=button_state)
 
@@ -194,6 +200,7 @@ def open_project_form(
     on_saved: Callable[[str], None],
     project: dict[str, Any] | None = None,
 ) -> None:
+    # project 参数默认是 None：不传表示新增；传了项目字典表示编辑。dict[str, Any] | None 也是“字典或 None”的类型提示。
     """打开新增或编辑项目的统一表单。"""
     editing = project is not None
     dialog = tk.Toplevel(parent)
@@ -214,6 +221,7 @@ def open_project_form(
         ("capacity", "项目名额 *"),
     )
     for row, (field, label) in enumerate(fields):
+        # enumerate(fields) 同时得到行号和当前二元组；二元组再解包成 field（字段名）和 label（标签文字）。
         ttk.Label(form, text=label).grid(row=row, column=0, sticky="e", padx=(0, 14), pady=8)
         entry = ttk.Entry(form, width=40)
         entry.grid(row=row, column=1, sticky="ew", pady=8)
@@ -247,6 +255,7 @@ def open_project_form(
         try:
             if editing:
                 update_project(connection, int(project["project_id"]), data)
+                # 实际上调用 update_project 的地方：connection 是连接，project_id 转成 int，data 是表单里收集的新内容。
                 message = "项目信息已更新。"
             else:
                 new_id = add_project(connection, data)
@@ -266,6 +275,7 @@ def open_project_form(
 
 
 def _selected_project_id(state: PageState) -> int | None:
+    # -> int | None：如果有选中的行就返回 int，没选中就返回 None，调用方会用 is None 判断。
     """取得当前选中项目编号。"""
     selection = state["tree"].selection()
     return int(selection[0]) if selection else None

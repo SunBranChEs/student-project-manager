@@ -21,12 +21,15 @@ from services.stats_service import (
     sort_students_by_id,
 )
 from services.student_service import add_student
+# 用 from 模块 import 名字的方式引入被测函数；多个名字时可以加括号分行写。
 
 
 class IntegratedServiceTests(unittest.TestCase):
+    # 定义测试类，继承 unittest.TestCase；setUp 和 tearDown 分别负责每个测试前的准备和测试后的清理。
     """使用临时数据库验证模块之间的真实数据联动。"""
 
     def setUp(self) -> None:
+        # setUp 里用的临时目录和临时数据库只属于当前测试；每条数据都是真实写入后再查询。
         self.temp_directory = tempfile.TemporaryDirectory()
         self.db_path = Path(self.temp_directory.name) / "integrated.db"
         self.connection = get_connection(self.db_path)
@@ -94,6 +97,7 @@ class IntegratedServiceTests(unittest.TestCase):
         self.assertTrue(enroll_student(self.connection, "S001", first_project_id))
         self.assertTrue(enroll_student(self.connection, "S001", second_project_id, "成员", "teacher"))
         enrolled_projects = {row["project_id"] for row in list_enrollments(self.connection) if row["student_id"] == "S001"}
+        # 集合推导式：从所有选题记录中筛出 S001 的，再只取 project_id 放进集合 {}；集合会自动去重。
         self.assertEqual(enrolled_projects, {first_project_id, second_project_id})
         with self.assertRaisesRegex(ValueError, "不能重复选题"):
             enroll_student(self.connection, "S001", second_project_id)
@@ -146,6 +150,7 @@ class IntegratedServiceTests(unittest.TestCase):
         original = [{"student_id": "S010"}, {"student_id": "S002"}, {"student_id": "S001"}]
         sorted_rows = sort_students_by_id(original)
         self.assertEqual([row["student_id"] for row in sorted_rows], ["S001", "S002", "S010"])
+        # 列表推导式：只把每行字典里的 student_id 取出来组成新列表，方便和期望结果比较。
         self.assertEqual(original[0]["student_id"], "S010")
 
     def test_task_and_grade_associations_block_parent_deletion(self) -> None:
@@ -171,4 +176,5 @@ class IntegratedServiceTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    # 直接运行本文件时才执行 unittest.main() 来跑这些测试；被导入时不会自动运行。
     unittest.main()

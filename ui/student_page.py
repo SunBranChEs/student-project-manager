@@ -13,15 +13,18 @@ from services.student_service import (
     update_student,
 )
 from services.stats_service import sort_students_by_id
+# from 模块 import (...) 分行列出要导入的多个名字；这里还导入了按学号排序的函数 sort_students_by_id。
 
 
 PageState = dict[str, Any]
+# 类型别名：后面写 PageState 就等于写 dict[str, Any]，表示“字符串键、任意值”的字典。
 
 
 def create_student_page(
     parent: tk.Misc,
     connection: sqlite3.Connection,
 ) -> ttk.Frame:
+    # 定义学生页面的创建函数：parent 是父容器，connection 是数据库连接，返回一个 ttk.Frame 页面控件。
     """创建学生管理页面，并完成首次数据加载。"""
     page = ttk.Frame(parent, padding=(28, 22))
     page.columnconfigure(0, weight=1)
@@ -84,6 +87,7 @@ def create_student_page(
         "phone": 150,
     }
     for column in columns:
+        # for 遍历表头字段元组；每轮用 column 当键，从 headings、widths 两个字典里取对应文字和宽度。
         tree.heading(column, text=headings[column])
         tree.column(column, width=widths[column], minwidth=80, anchor="center")
     tree.column("email", anchor="w")
@@ -108,6 +112,7 @@ def create_student_page(
     }
 
     def on_saved(message: str) -> None:
+        # 嵌套函数：保存成功后的回调，先用 state 重置查询，再弹出成功提示；message: str 是参数类型，-> None 表示没有返回值。
         reset_search(state, connection)
         messagebox.showinfo("操作成功", message, parent=page)
 
@@ -134,9 +139,11 @@ def refresh_students(
     field: str | None = None,
     value: str = "",
 ) -> None:
+    # 这个函数刷新学生表格：field 和 value 都有默认值，既可以查全部，也可以带查询条件。
     """查询学生并刷新表格，空结果时显示明确提示。"""
     tree: ttk.Treeview = state["tree"]
     try:
+        # try 中调用查询和排序；如果查询条件不对会抛 ValueError，由下面两个 except 分别处理。
         students = sort_students_by_id(find_students(connection, field, value))
     except ValueError as error:
         messagebox.showwarning("查询提示", str(error), parent=tree.winfo_toplevel())
@@ -151,6 +158,7 @@ def refresh_students(
 
     tree.delete(*tree.get_children())
     for student in students:
+        # 逐个取出学生字典；后面的 tree.insert(...) 会把这一行数据插入表格显示。
         tree.insert(
             "",
             "end",
@@ -164,6 +172,7 @@ def refresh_students(
             ),
         )
     if students:
+        # 列表非空在 if 中为真；有学生就显示人数，否则走 else 显示“未找到”。
         state["status_text"].set(f"共显示 {len(students)} 名学生。")
     else:
         state["status_text"].set("未找到符合条件的学生。")
@@ -189,6 +198,7 @@ def update_action_buttons(state: PageState) -> None:
     """根据表格选择状态启用或禁用编辑、删除按钮。"""
     has_selection = bool(state["tree"].selection())
     button_state = "normal" if has_selection else "disabled"
+    # 条件表达式：有选中行就给 "normal"（可点击），否则给 "disabled"。
     state["edit_button"].configure(state=button_state)
     state["delete_button"].configure(state=button_state)
 
@@ -201,6 +211,7 @@ def edit_selected_student(
     """打开当前选中学生的编辑表单。"""
     student_id = _selected_student_id(state)
     if student_id is None:
+        # is None 表示没有选中学生；弹窗提示后 return，后面的编辑代码不会执行。
         messagebox.showwarning("操作提示", "请先选择一名学生。", parent=state["tree"])
         return
     try:
@@ -252,6 +263,7 @@ def open_student_form(
     on_saved: Callable[[str], None],
     student: dict[str, Any] | None = None,
 ) -> None:
+    # student 默认是 None：不传表示新增学生，传入字典表示编辑；dict[str, Any] | None 表示“字典或 None”。
     """打开新增或编辑学生的共用表单对话框。"""
     editing = student is not None
     dialog = tk.Toplevel(parent)
@@ -294,6 +306,7 @@ def open_student_form(
 
     def save_form() -> None:
         data = {field: entry.get() for field, entry in entries.items()}
+        # 字典推导式：entries.items() 每次给出字段名和输入框，把“字段名: 输入框里的文字”组成新的 data 字典。
         try:
             if editing:
                 original_id = str(student["student_id"])
@@ -331,10 +344,12 @@ def open_student_form(
         command=save_form,
     ).pack(side="right", padx=(0, 8))
     entries["name" if editing else "student_id"].focus_set()
+    # 条件表达式放在下标里：编辑时把焦点放在姓名输入框，新增时放在学号输入框。
     dialog.bind("<Escape>", lambda _event: dialog.destroy())
 
 
 def _selected_student_id(state: PageState) -> str | None:
+    # 返回类型 str | None：有选中行就返回学号字符串，没有就返回 None。
     """取得表格中当前选中的学号。"""
     selection = state["tree"].selection()
     return str(selection[0]) if selection else None

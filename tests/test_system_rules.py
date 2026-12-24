@@ -11,9 +11,11 @@ from database.db import get_connection, init_db
 from services.catalog_service import list_grades, list_tasks
 from services.enrollment_service import enroll_student
 from services.stats_service import class_student_counts, dashboard_counts, project_member_counts
+# 导入项目模块和标准测试工具；从 concurrent.futures 导入 ThreadPoolExecutor 用来模拟两个线程同时抢名额。
 
 
 class SystemRuleTests(unittest.TestCase):
+    # 测试类继承 unittest.TestCase；setUp 里用临时数据库，tearDown 里清理，测试不碰正式数据库。
     """所有写入均使用临时数据库，不接触正式数据文件。"""
 
     def setUp(self) -> None:
@@ -52,6 +54,7 @@ class SystemRuleTests(unittest.TestCase):
         connection.commit()
 
         self.assertEqual(connection.execute("SELECT name FROM students WHERE student_id = ?", ("CRUD001",)).fetchone()[0], "测试学生")
+        # 这里连着用了两个下标：fetchone() 返回一行，[0] 取这一行的第一列，因为 SQL 只选了一列 name。
         self.assertEqual(connection.execute("SELECT title FROM projects WHERE project_id = ?", (project_id,)).fetchone()[0], "CRUD测试项目")
         self.assertEqual(connection.execute("SELECT role FROM enrollments WHERE student_id = ? AND project_id = ?", ("CRUD001", project_id)).fetchone()[0], "成员")
         self.assertEqual(list_tasks(connection, project_id)[0]["title"], "初始任务")
@@ -76,6 +79,7 @@ class SystemRuleTests(unittest.TestCase):
         connection.execute("DELETE FROM students WHERE student_id = ?", ("CRUD001",))
         connection.commit()
         for table in ("students", "projects", "enrollments", "tasks", "grades"):
+            # for 遍历五个表名的元组；f-string 会把当前表名填进 SQL 的 FROM 后面。
             self.assertEqual(connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0], 0)
 
     def test_task_owner_foreign_key_and_status_constraints(self) -> None:
@@ -153,6 +157,7 @@ class SystemRuleTests(unittest.TestCase):
         self.connection.commit()
 
         project_counts = {row["title"]: row["member_count"] for row in project_member_counts(self.connection)}
+        # 字典推导式：把每个项目的 title 作为键、member_count 作为值，拼成新的统计字典。
         class_counts = {row["class_name"]: row["student_count"] for row in class_student_counts(self.connection)}
         self.assertEqual(project_counts, {"项目一": 2, "项目二": 1})
         self.assertEqual(class_counts, {"一班": 2, "二班": 1})
@@ -172,6 +177,7 @@ class SystemRuleTests(unittest.TestCase):
         self.connection = get_connection(self.db_path)
         init_db(self.connection)
         counts = {table: self.connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] for table in ("students", "projects", "enrollments", "tasks", "grades")}
+        # 又是字典推导式：遍历表名元组，用 f-string 查每张表的 COUNT(*)，键是表名、值是记录数。
         self.assertEqual(counts, {"students": 1, "projects": 1, "enrollments": 1, "tasks": 1, "grades": 1})
         self.assertEqual(self.connection.execute("PRAGMA integrity_check").fetchone()[0], "ok")
 
@@ -189,6 +195,7 @@ class SystemRuleTests(unittest.TestCase):
         barrier = threading.Barrier(2)
 
         def try_enroll(student_id: str) -> str:
+            # 嵌套函数也可以带参数类型和返回值类型提示；它会被下面的线程池当作任务函数调用。
             connection = get_connection(self.db_path)
             try:
                 barrier.wait(timeout=5)
@@ -200,6 +207,7 @@ class SystemRuleTests(unittest.TestCase):
                 connection.close()
 
         with ThreadPoolExecutor(max_workers=2) as executor:
+            # with ThreadPoolExecutor(...) as ...：退出 with 时会等线程跑完并自动关闭执行器；map 把两个学号分别交给 try_enroll 并收集返回值。
             results = list(executor.map(try_enroll, ("RACE001", "RACE002")))
 
         self.assertEqual(results.count("success"), 1)

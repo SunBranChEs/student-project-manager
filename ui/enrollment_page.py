@@ -21,9 +21,11 @@ from ui.components import (
     replace_table_rows,
     student_display,
 )
+# from 模块 import (...) 可以用括号把多个名字分行写，只导入这些函数；import sqlite3/tkinter 则导入整个模块。
 
 
 def create_enrollment_page(parent: tk.Misc, connection: sqlite3.Connection) -> ttk.Frame:
+    # 定义创建选题页面的函数：parent 是父容器，connection 是数据库连接，返回值是一个 ttk.Frame 页面。
     """创建选题页面，提供学生选题和教师分配两个入口。"""
     page = ttk.Frame(parent, padding=(28, 22))
     page.columnconfigure(0, weight=1)
@@ -80,8 +82,10 @@ def create_enrollment_page(parent: tk.Misc, connection: sqlite3.Connection) -> t
         "remove_button": remove_button,
         "status_text": status_text,
     }
+    # state 是一个字典，类型提示 dict[str, Any] 表示键是字符串、值可以是控件、列表等任意类型；界面事件会从里面拿控件。
 
     def selected_project_id() -> int | None:
+        # 内部函数 selected_project_id 的返回类型是 int | None：能从下拉框文字解析出编号就返回 int，否则返回 None。
         return parse_leading_integer(project_box.get())
 
     def update_capacity() -> None:
@@ -98,6 +102,7 @@ def create_enrollment_page(parent: tk.Misc, connection: sqlite3.Connection) -> t
             capacity_text.set("项目已不存在，请刷新")
             return
         capacity_text.set(f"{item['title']}：已选 {item['selected_count']} / 名额 {item['capacity']}")
+        # f-string 里花括号 {} 中的表达式会先算出结果再放进字符串里，用来显示项目名、已选人数和名额。
 
     def refresh_page() -> None:
         current_project = selected_project_id()
@@ -111,6 +116,7 @@ def create_enrollment_page(parent: tk.Misc, connection: sqlite3.Connection) -> t
         state["projects"] = projects
         state["students"] = students
         project_values = [project_display(project) for project in projects]
+        # 列表推导式：对 projects 的每个元素调用 project_display，返回的字符串组成新的列表，供下拉框使用。
         student_values = [student_display(student) for student in students]
         project_box.configure(values=project_values)
         student_box.configure(values=student_values)
@@ -118,6 +124,7 @@ def create_enrollment_page(parent: tk.Misc, connection: sqlite3.Connection) -> t
             (index for index, project in enumerate(projects) if project["project_id"] == current_project),
             None,
         )
+        # next(生成器, None) 找第一个满足条件的下标；如果全部不满足就用默认值 None。生成器里的 if 是筛选条件。
         if matching_project is not None:
             project_box.current(matching_project)
         elif project_values:
@@ -144,6 +151,7 @@ def create_enrollment_page(parent: tk.Misc, connection: sqlite3.Connection) -> t
             messagebox.showwarning("操作提示", "请先在下方表格中选择一条选题记录。", parent=page)
             return
         values = tree.item(selected[0], "values")
+        # selected 是当前选中的行编号序列，selected[0] 取第一条；tree.item(..., "values") 再从这行取出各列的值。
         project_id = int(values[0])
         student_id = str(values[2])
         if not messagebox.askyesno(
@@ -169,9 +177,11 @@ def create_enrollment_page(parent: tk.Misc, connection: sqlite3.Connection) -> t
         project_id = selected_project_id()
         student_id = parse_leading_text(student_box.get())
         if project_id is None:
+            # is None 表示下拉框没解析出项目编号；下面的 return 提前结束本次操作，不再查询或报错。
             messagebox.showwarning("操作提示", "请先选择项目。", parent=page)
             return
         if not student_id:
+            # 空字符串在 if 中是假，not student_id 就是 True：没选学生时弹出提示并 return。
             messagebox.showwarning("操作提示", "请先选择学生。", parent=page)
             return
         try:

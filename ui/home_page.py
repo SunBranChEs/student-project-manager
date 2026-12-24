@@ -7,6 +7,7 @@ from typing import Callable
 
 from services.stats_service import dashboard_counts
 from ui.theme import COLORS, FONT_FAMILY
+# import 引入整个模块；from ... import ... 只取列出的名字。Callable 是 typing 的类型提示，表示可调用的函数对象。
 
 
 def create_home_page(
@@ -14,6 +15,7 @@ def create_home_page(
     connection: sqlite3.Connection,
     navigate: Callable[[str], None],
 ) -> ttk.Frame:
+    # create_home_page：parent 是父容器，connection 是数据库连接，navigate 是一个“接收页面名字、没有返回值”的函数。
     """创建首页，卡片数据每次打开页面时从数据库刷新。"""
     page = ttk.Frame(parent, padding=(28, 24))
     page.columnconfigure(0, weight=1)
@@ -30,6 +32,7 @@ def create_home_page(
     cards = ttk.Frame(page)
     cards.grid(row=2, column=0, sticky="ew")
     for column in range(5):
+        # range(5) 产生 0、1、2、3、4 五个整数，for 依次赋给 column，给五列分别设权重。
         cards.columnconfigure(column, weight=1)
 
     card_specs = (
@@ -41,6 +44,7 @@ def create_home_page(
     )
     value_labels: dict[str, tk.Label] = {}
     for column, (key, title, page_name, color) in enumerate(card_specs):
+        # enumerate(card_specs) 同时给下标和当前卡片数据；当前数据是四元组，直接解包成 key、title、page_name、color。
         card = tk.Frame(cards, bg=color, highlightthickness=1, highlightbackground="#DCE3EC")
         card.grid(row=0, column=column, sticky="ew", padx=(0 if column == 0 else 7, 0 if column == 4 else 7))
         tk.Label(card, text=title, bg=color, fg=COLORS["muted"], font=(FONT_FAMILY, 10)).pack(
@@ -78,6 +82,7 @@ def create_home_page(
             messagebox.showerror("首页刷新失败", "暂时无法读取数据库统计数据。", parent=page)
             return
         for key, label in value_labels.items():
+            # 遍历字典的 .items()：key 是字段名，label 是显示的控件；counts[key] 按键取出数量再转成字符串。
             label.configure(text=str(counts[key]))
 
     page.refresh_page = refresh_page  # type: ignore[attr-defined]

@@ -2,6 +2,7 @@
 
 import tkinter as tk
 from tkinter import ttk
+# import 模块（tkinter）和 from ... import ...（ttk）都用来引入模块或对象；这里是把样式相关的控件拿到手。
 
 
 COLORS = {
@@ -21,12 +22,15 @@ FONT_FAMILY = "Microsoft YaHei UI"
 
 
 def configure_styles(window: tk.Misc) -> None:
+    # 定义设置样式的函数：window 是窗口或控件，-> None 表示只改样式、不返回值。
     """配置应用内所有 ttk 控件共用的基础样式。"""
     style = ttk.Style(window)
     try:
         style.theme_use("clam")
+        # try 里尝试把主题换成 clam；如果 Tk 不认识这个主题会抛异常，就交给下面的 except 处理。
     except tk.TclError:
         pass
+        # pass 表示什么也不做：主题切换失败时忽略错误，继续用默认主题，不让程序退出。
 
     style.configure("TFrame", background=COLORS["background"])
     style.configure(
